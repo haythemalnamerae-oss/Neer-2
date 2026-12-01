@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import EmotionPresence from './components/haven/EmotionPresence';\nimport HavenAccessGate from './components/auth/HavenAccessGate';
+import EmotionPresence from './components/haven/EmotionPresence';
+import HavenAccessGate from './components/auth/HavenAccessGate';
 type Msg={id:number,from:'me'|'partner',type:'text'|'audio'|'photo'|'fog',body:string,time:string,starred?:boolean};
 type Capsule={id:number,label:string,body:string,unlockAt:string,opened:boolean};
 const moods=[['💛','مشتاق إليك','#F59E0B'],['🎙️','محتاج أسمع صوتك','#F472B6'],['🌧️','يومي متعب','#38BDF8'],['🌿','هادئ ومطمئن','#10B981'],['✨','أفكر فيك الآن','#FBBF24'],['🌙','أحتاج مساحة هدوء','#64748B']];
