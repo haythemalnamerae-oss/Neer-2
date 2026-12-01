@@ -1,301 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import { dataStore } from './lib/storage';
-import { startFieldLocationTracking, stopFieldLocationTracking } from './lib/operations/fieldEvents';
-import { Task } from './types/domain';
-
-// Layout
-import { Header } from './components/layout/Header';
-import { Sidebar } from './components/layout/Sidebar';
-import { MobileBottomNav } from './components/layout/MobileBottomNav';
-import { GlobalQuickActionFab } from './components/layout/GlobalQuickActionFab';
-
-// Views
-import { DailyCommandCenterView } from './components/views/DailyCommandCenterView';
-import { ApprovalsCenterView } from './components/views/ApprovalsCenterView';
-import { DashboardView } from './components/views/DashboardView';
-import { TasksView } from './components/views/TasksView';
-import { FieldMapView } from './components/views/FieldMapView';
-import { PerformanceEvaluationView } from './components/views/PerformanceEvaluationView';
-import { FollowUpsView } from './components/views/FollowUpsView';
-import { FundsView } from './components/views/FundsView';
-import { ExpensesView } from './components/views/ExpensesView';
-import { SettlementsView } from './components/views/SettlementsView';
-import { CalendarView } from './components/views/CalendarView';
-import { ReportsView } from './components/views/ReportsView';
-import { TeamView } from './components/views/TeamView';
-import { UsersView } from './components/views/UsersView';
-import { RolesView } from './components/views/RolesView';
-import { AuditLogsView } from './components/views/AuditLogsView';
-import { SettingsView } from './components/views/SettingsView';
-import { CodeRepositoryViewer } from './components/code/CodeRepositoryViewer';
-
-// Modals
-import { NewTaskModal } from './components/modals/NewTaskModal';
-import { NewExpenseModal } from './components/modals/NewExpenseModal';
-import { NewFundModal } from './components/modals/NewFundModal';
-import { NewSettlementModal } from './components/modals/NewSettlementModal';
-import { TaskDetailsModal } from './components/modals/TaskDetailsModal';
-import { TaskOutcomeModal } from './components/modals/TaskOutcomeModal';
-import { TaskChainModal } from './components/modals/TaskChainModal';
-
-export default function App() {
-  const [storeVersion, setStoreVersion] = useState(0);
-  const [currentView, setCurrentView] = useState<string>('daily');
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-
-  // Modal States
-  const [isNewTaskModalOpen, setIsNewTaskModalOpen] = useState(false);
-  const [isNewExpenseModalOpen, setIsNewExpenseModalOpen] = useState(false);
-  const [preselectedTaskIdForExpense, setPreselectedTaskIdForExpense] = useState<string | undefined>();
-  const [isNewFundModalOpen, setIsNewFundModalOpen] = useState(false);
-  const [isNewSettlementModalOpen, setIsNewSettlementModalOpen] = useState(false);
-
-  // Task Action Modals
-  const [selectedTaskForDetails, setSelectedTaskForDetails] = useState<Task | null>(null);
-  const [selectedTaskForOutcome, setSelectedTaskForOutcome] = useState<Task | null>(null);
-  const [selectedTaskForChain, setSelectedTaskForChain] = useState<Task | null>(null);
-
-  // Reactive subscription to OpsDataStore
-  useEffect(() => {
-    return dataStore.subscribe(() => {
-      setStoreVersion((v) => v + 1);
-    });
-  }, []);
-
-  // Keep active field GPS tracking alive independently of whether a task modal is open.
-  useEffect(() => {
-    dataStore.getTasks().forEach((task) => {
-      const isFieldTask = task.taskTypeCategory === 'field' || task.taskTypeCategory === 'visit';
-      if (isFieldTask && task.status === 'in_progress' && !task.isPaused) {
-        startFieldLocationTracking(task.id);
-      } else {
-        stopFieldLocationTracking(task.id);
-      }
-    });
-  }, [storeVersion]);
-
-  const currentUser = dataStore.getCurrentUser();
-
-  // Handlers for cross-component workflows
-  const handleOpenNewTask = () => {
-    setIsNewTaskModalOpen(true);
-  };
-
-  const handleOpenNewExpense = (taskId?: string) => {
-    setPreselectedTaskIdForExpense(taskId);
-    setIsNewExpenseModalOpen(true);
-  };
-
-  const handleSelectTask = (task: Task) => {
-    setSelectedTaskForDetails(task);
-  };
-
-  const handleRecordOutcome = (task: Task) => {
-    setSelectedTaskForOutcome(task);
-  };
-
-  const handleViewChain = (task: Task) => {
-    setSelectedTaskForChain(task);
-  };
-
-  const handleSelectView = (view: string) => {
-    setCurrentView(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  return (
-    <div
-      className="min-h-screen text-slate-800 flex font-['Almarai',sans-serif] antialiased selection:bg-[#2A443B] selection:text-white dir-rtl transition-colors duration-200"
-      style={{
-        backgroundColor: '#E5EBE7',
-      }}
-    >
-      {/* Sidebar Navigation */}
-      <Sidebar
-        currentView={currentView}
-        onSelectView={handleSelectView}
-        currentUser={currentUser}
-        isOpenMobile={isMobileSidebarOpen}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
-      />
-
-      {/* Main Workspace Frame */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
-        {/* Top Header */}
-        <Header
-          currentUser={currentUser}
-          onOpenMobileMenu={() => setIsMobileSidebarOpen(true)}
-          onOpenNewTask={handleOpenNewTask}
-          onOpenNewExpense={() => handleOpenNewExpense()}
-          onSelectView={handleSelectView}
-          currentView={currentView}
-        />
-
-        {/* Dynamic View Content */}
-        <main className="flex-1 px-3 sm:px-6 lg:px-8 py-5 sm:py-7 max-w-7xl mx-auto w-full mobile-content-safe">
-          {currentView === 'daily' && (
-            <DailyCommandCenterView
-              onOpenNewTask={handleOpenNewTask}
-              onOpenNewExpense={handleOpenNewExpense}
-              onSelectTask={handleSelectTask}
-              onRecordOutcome={handleRecordOutcome}
-              onViewChain={handleViewChain}
-              onSelectView={handleSelectView}
-            />
-          )}
-
-          {currentView === 'map' && (
-            <FieldMapView
-              onSelectTask={handleSelectTask}
-              onOpenNewTask={handleOpenNewTask}
-              onRecordOutcome={handleRecordOutcome}
-            />
-          )}
-
-          {currentView === 'performance' && (
-            <PerformanceEvaluationView />
-          )}
-
-          {currentView === 'approvals' && (
-            <ApprovalsCenterView onSelectView={handleSelectView} />
-          )}
-
-          {currentView === 'dashboard' && (
-            <DashboardView
-              onSelectView={handleSelectView}
-              onOpenNewTask={handleOpenNewTask}
-              onOpenNewExpense={() => handleOpenNewExpense()}
-            />
-          )}
-
-          {currentView === 'tasks' && (
-            <TasksView
-              onOpenNewTask={handleOpenNewTask}
-              onSelectTask={handleSelectTask}
-              onRecordOutcome={handleRecordOutcome}
-              onViewChain={handleViewChain}
-            />
-          )}
-
-          {currentView === 'followUps' && (
-            <FollowUpsView
-              onSelectTask={handleSelectTask}
-              onViewChain={handleViewChain}
-              onRecordOutcome={handleRecordOutcome}
-            />
-          )}
-
-          {currentView === 'funds' && (
-            <FundsView
-              onOpenNewFund={() => setIsNewFundModalOpen(true)}
-              onOpenNewSettlement={() => setIsNewSettlementModalOpen(true)}
-              onSelectView={handleSelectView}
-            />
-          )}
-
-          {currentView === 'expenses' && (
-            <ExpensesView onOpenNewExpense={() => handleOpenNewExpense()} />
-          )}
-
-          {currentView === 'settlements' && (
-            <SettlementsView onOpenNewSettlement={() => setIsNewSettlementModalOpen(true)} />
-          )}
-
-          {currentView === 'calendar' && (
-            <CalendarView
-              onSelectTask={handleSelectTask}
-              onOpenNewTask={handleOpenNewTask}
-            />
-          )}
-
-          {currentView === 'reports' && <ReportsView />}
-
-          {currentView === 'team' && <TeamView />}
-
-          {currentView === 'users' && <UsersView />}
-
-          {currentView === 'roles' && <RolesView />}
-
-          {currentView === 'audit' && <AuditLogsView />}
-
-          {currentView === 'settings' && <SettingsView />}
-
-          {currentView === 'codeViewer' && <CodeRepositoryViewer />}
-        </main>
-
-        {/* Floating Quick Action Button */}
-        <GlobalQuickActionFab
-          onOpenNewTask={handleOpenNewTask}
-          onOpenNewExpense={() => handleOpenNewExpense()}
-          onSelectView={handleSelectView}
-        />
-
-        {/* Mobile Bottom Navigation */}
-        <MobileBottomNav
-          currentView={currentView}
-          onSelectView={handleSelectView}
-          onOpenMore={() => setIsMobileSidebarOpen(true)}
-        />
-      </div>
-
-      {/* Global Modals */}
-      <NewTaskModal
-        isOpen={isNewTaskModalOpen}
-        onClose={() => setIsNewTaskModalOpen(false)}
-      />
-
-      <NewExpenseModal
-        isOpen={isNewExpenseModalOpen}
-        onClose={() => {
-          setIsNewExpenseModalOpen(false);
-          setPreselectedTaskIdForExpense(undefined);
-        }}
-        preselectedTaskId={preselectedTaskIdForExpense}
-      />
-
-      <NewFundModal
-        isOpen={isNewFundModalOpen}
-        onClose={() => setIsNewFundModalOpen(false)}
-      />
-
-      <NewSettlementModal
-        isOpen={isNewSettlementModalOpen}
-        onClose={() => setIsNewSettlementModalOpen(false)}
-      />
-
-      {selectedTaskForDetails && (
-        <TaskDetailsModal
-          task={selectedTaskForDetails}
-          isOpen={true}
-          onClose={() => setSelectedTaskForDetails(null)}
-          onRecordOutcome={handleRecordOutcome}
-          onViewChain={handleViewChain}
-          onAddExpense={(taskId) => {
-            setSelectedTaskForDetails(null);
-            handleOpenNewExpense(taskId);
-          }}
-        />
-      )}
-
-      {selectedTaskForOutcome && (
-        <TaskOutcomeModal
-          task={selectedTaskForOutcome}
-          isOpen={true}
-          onClose={() => setSelectedTaskForOutcome(null)}
-        />
-      )}
-
-      {selectedTaskForChain && (
-        <TaskChainModal
-          task={selectedTaskForChain}
-          isOpen={true}
-          onClose={() => setSelectedTaskForChain(null)}
-          onSelectTask={(task) => {
-            setSelectedTaskForChain(null);
-            setSelectedTaskForDetails(task);
-          }}
-        />
-      )}
-    </div>
-  );
+import React,{useEffect,useRef,useState} from 'react';
+type Msg={id:number,from:'me'|'partner',type:'text'|'photo'|'fog'|'audio',body:string,time:string,read?:boolean,star?:boolean};
+const moods=[['💛','مشتاق إليك','#F59E0B'],['🎙️','محتاج أسمع صوتك','#F472B6'],['🌧️','مضغوط / يومي متعب','#38BDF8'],['🌿','هادئ ومطمئن','#10B981'],['✨','أفكر فيك الآن','#FBBF24'],['🌙','أحتاج مساحة هدوء','#64748B']];
+export default function App(){
+ const [screen,setScreen]=useState('welcome'),[name,setName]=useState(''),[code,setCode]=useState(''),[pin,setPin]=useState(''),[digits,setDigits]=useState(''),[camouflage,setCamouflage]=useState(false),[calc,setCalc]=useState('0'),[mood,setMood]=useState(3),[moodOpen,setMoodOpen]=useState(false),[drawer,setDrawer]=useState(false),[tab,setTab]=useState('reminders'),[draft,setDraft]=useState(''),[modal,setModal]=useState(''),[reminders,setReminders]=useState<any[]>([]),[occasions,setOccasions]=useState<any[]>([]),[vault,setVault]=useState<any[]>([]),[messages,setMessages]=useState<Msg[]>([{id:1,from:'partner',type:'text',body:'وصلتني رسالتك… 🤍',time:'09:38 م',read:true},{id:2,from:'me',type:'text',body:'كنت أفكر فيك الآن',time:'09:40 م',read:true}]),[recording,setRecording]=useState(false),[fog,setFog]=useState(false);
+ const scroller=useRef<HTMLDivElement>(null),draw=useRef<HTMLCanvasElement>(null),video=useRef<HTMLVideoElement>(null),media=useRef<MediaStream|null>(null);
+ useEffect(()=>{if(scroller.current)scroller.current.scrollTop=scroller.current.scrollHeight},[messages]);
+ useEffect(()=>{const t=localStorage.getItem('haven-camouflage');if(t==='true'){setCamouflage(true);setScreen('calc')}},[]);
+ useEffect(()=>{const f=()=>{if(document.hidden){(window as any).__hidden=Date.now()}else if((window as any).__hidden&&Date.now()-(window as any).__hidden>15000&&screen==='chat')setScreen('pin')};document.addEventListener('visibilitychange',f);return()=>document.removeEventListener('visibilitychange',f)},[screen]);
+ const hide=()=>{setCamouflage(true);localStorage.setItem('haven-camouflage','true');setScreen('calc')};
+ const openChat=()=>{setCamouflage(false);localStorage.setItem('haven-camouflage','false');setScreen('chat')};
+ const pinEnter=()=>{if(digits.length!==4)return;if(!pin){setPin(digits);localStorage.setItem('haven-pin',digits);setDigits('');openChat()}else if(digits===pin){setDigits('');openChat()}else{setDigits('');hide()}};
+ const send=(type:'text'|'photo'|'fog'|'audio',body:string)=>{setMessages(a=>[...a,{id:Date.now(),from:'me',type,body,time:new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}),read:false}]);setDraft('')};
+ const calcPress=(k:string)=>{if(k==='AC'){setCalc('0');return}if(k==='⌫'){setCalc(x=>x.slice(0,-1)||'0');return}if(k==='='){if(pin&&calc===pin)openChat();else{try{const s=calc.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9+*/().% -]+$/.test(s))throw Error();const p=s.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');const n=Function('return ('+p+')')();setCalc(Number.isFinite(n)?String(Number(n.toFixed(8))):'خطأ')}catch{setCalc('خطأ')}}return}setCalc(x=>x==='0'?k:x+k)};
+ const startCamera=async()=>{setModal('camera');try{media.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(video.current){video.current.srcObject=media.current;await video.current.play()}}catch{}};
+ const closeCamera=()=>{media.current?.getTracks().forEach(t=>t.stop());media.current=null;setModal('')};
+ const snap=()=>{if(!video.current)return;const c=document.createElement('canvas');c.width=video.current.videoWidth;c.height=video.current.videoHeight;c.getContext('2d')?.drawImage(video.current,0,0);send('photo',c.toDataURL('image/webp',.75));closeCamera()};
+ const saveReminder=(e:any)=>{e.preventDefault();const f=new FormData(e.currentTarget);setReminders(a=>[...a,{id:Date.now(),title:f.get('title'),scope:f.get('scope'),mode:f.get('mode'),time:f.get('time'),date:f.get('date')}]);setModal('')};
+ const saveOccasion=(e:any)=>{e.preventDefault();const f=new FormData(e.currentTarget);setOccasions(a=>[...a,{id:Date.now(),title:f.get('title'),date:f.get('date'),yearly:f.get('yearly')}]);setModal('')};
+ const saveNote=(e:any)=>{e.preventDefault();const f=new FormData(e.currentTarget);setVault(a=>[...a,{id:Date.now(),title:f.get('title'),body:f.get('body')}]);setModal('')};
+ if(screen==='welcome')return <div className="welcome"><div className="logo"><i/><i/></div><h1>بَيْنَنَا</h1><p>مساحة صغيرة تجمع عالمين</p><button className="primary wide" onClick={()=>setScreen('pair')}>ابدأ الآن</button><small>تجربة خاصة لشخصين فقط</small></div>;
+ if(screen==='pair')return <div className="center"><section className="panel"><div className="logo"><i/><i/></div><h2>مساحتكما الخاصة</h2><p>لا مكان لطرف ثالث. اربطا المساحة بينكما فقط.</p><label>اسمك المستعار</label><input value={name} onChange={e=>setName(e.target.value)} placeholder="اسمك"/><button className="primary wide" onClick={()=>{setCode(String(Math.floor(100000+Math.random()*900000)));setScreen('paircode')}}>إنشاء مساحة</button><div className="separator">أو</div><input value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="أدخل رمز شريكك" dir="ltr"/><button className="wide" onClick={()=>{setPin(localStorage.getItem('haven-pin')||'');setScreen('pin')}}>انضم إلى مساحة</button><small className="muted">واجهة الربط جاهزة؛ اعتماد الغرفة يتطلب توصيل قاعدة البيانات.</small></section></div>;
+ if(screen==='paircode')return <div className="center"><section className="panel"><h2>رمز الربط الخاص بك</h2><div className="paircode">{code.slice(0,3)}-{code.slice(3)}</div><button className="wide" onClick={()=>navigator.clipboard?.writeText(code)}>نسخ الرمز</button><p>أرسل الرمز لشريكك، ثم أدخله على جهازه.</p><button className="primary wide" onClick={()=>setScreen('pin')}>متابعة وتعيين الرمز السري</button></section></div>;
+ if(screen==='pin')return <div className="center pin"><section><h2>أدخل الرمز للمتابعة</h2><div className="dots">{[0,1,2,3].map((_,i)=><i className={digits.length>i?'filled':''}/>)}</div><div className="pad">{['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=><button onClick={()=>k==='⌫'?setDigits(x=>x.slice(0,-1)):k==='✓'?pinEnter():digits.length<4&&setDigits(x=>x+k)}>{k}</button>)}</div></section></div>;
+ if(screen==='calc')return <div className="center"><section className="calculator"><div className="calc-display">{calc}</div><div className="calc-grid">{['AC','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='].map(k=><button onClick={()=>calcPress(k)}>{k}</button>)}</div></section></div>;
+ return <div className="app"><header className="header"><div className="partner"><span className="online"/><div><b>{name||'شريكي'}</b><small>متصل الآن · 🔋 82% · 21°</small></div></div><button className="emotion" onClick={()=>setMoodOpen(!moodOpen)}>{moods[mood][0]} <span>إيش أشعر الآن؟</span></button><button className="world" onClick={()=>setDrawer(true)}>✦</button>{moodOpen&&<div className="moods">{moods.map((m,i)=><button onClick={()=>{setMood(i);setMoodOpen(false);document.documentElement.style.setProperty('--aura',m[2])}}>{m[0]} {m[1]}</button>)}</div>}</header>
+ <div className="reminder" hidden={!reminders.length}><span>{reminders[0]?.title}</span><button onClick={()=>setReminders(a=>a.slice(1))}>تم ✓</button></div>
+ <main className="stream" ref={scroller} onDoubleClick={hide}><div className="day">مساحتكما الخاصة · اليوم</div>{messages.map(m=><article className={'bubble '+m.from} onContextMenu={e=>{e.preventDefault();setVault(a=>[...a,{id:Date.now(),title:'رسالة محفوظة',body:m.body}])}}>{m.type==='text'?<p>{m.body}</p>:m.type==='photo'||m.type==='fog'?<img src={m.body}/>:<audio controls src={m.body}/>}<small>{m.time} {m.from==='me'?(m.read?'✓✓':'✓✓') :''}</small></article>)}</main>
+ <footer className="composer"><button onClick={startCamera}>📷</button><button onClick={()=>setFog(true)}>🌫️</button><textarea value={draft} onChange={e=>setDraft(e.target.value)} placeholder="اكتب شيئاً من قلبك…"/><button className="send" onClick={()=>draft.trim()&&send('text',draft)}>➤</button><button onPointerDown={()=>setRecording(true)} onPointerUp={()=>setRecording(false)} onClick={()=>{if(recording)send('audio','');}}>🎙️</button></footer>
+ {drawer&&<div className="scrim" onClick={()=>setDrawer(false)}><section className="drawer" onClick={e=>e.stopPropagation()}><div className="drawer-title"><h2>عالمنا ✦</h2><button onClick={()=>setDrawer(false)}>✕</button></div><nav>{[['reminders','التذكيرات'],['occasions','المناسبات'],['vault','الخزنة']].map(t=><button className={tab===t[0]?'active':''} onClick={()=>setTab(t[0])}>{t[1]}</button>)}</nav>{tab==='reminders'&&<><button className="primary wide" onClick={()=>setModal('reminder')}>+ تذكير جديد</button>{reminders.map(r=><div className="item"><b>{r.title}</b><small>{r.time} · {r.mode}</small></div>)}</>}{tab==='occasions'&&<><button className="primary wide" onClick={()=>setModal('occasion')}>+ إضافة مناسبة أو ذكرى</button>{occasions.map(o=><div className="item"><b>{o.title}</b><small>{o.date}</small></div>)}</>}{tab==='vault'&&<><button className="primary wide" onClick={()=>setModal('note')}>+ إضافة للخزنة</button>{vault.map(v=><div className="item"><b>{v.title}</b><p>{v.body}</p></div>)}</>}</section></div>}
+ {modal==='camera'&&<div className="overlay"><button className="close" onClick={closeCamera}>✕</button><video ref={video} playsInline muted/><button className="primary" onClick={snap}>التقاط وإرسال</button></div>}
+ {fog&&<div className="overlay fog"><button className="close" onClick={()=>setFog(false)}>✕</button><canvas ref={draw} className="drawing" width={900} height={1200} onPointerDown={e=>{const c=e.currentTarget,ctx=c.getContext('2d')!;ctx.beginPath();ctx.moveTo(e.nativeEvent.offsetX*900/c.clientWidth,e.nativeEvent.offsetY*1200/c.clientHeight)}} onPointerMove={e=>{if(e.buttons){const c=e.currentTarget,ctx=c.getContext('2d')!;ctx.strokeStyle='#F59E0B';ctx.lineWidth=8;ctx.lineTo(e.nativeEvent.offsetX*900/c.clientWidth,e.nativeEvent.offsetY*1200/c.clientHeight);ctx.stroke()}}}/><div className="actions"><button onClick={()=>draw.current?.getContext('2d')?.clearRect(0,0,900,1200)}>مسح</button><button className="primary" onClick={()=>{if(draw.current)send('fog',draw.current.toDataURL('image/png'));setFog(false)}}>إرسال</button></div></div>}
+ {modal==='reminder'&&<div className="scrim"><form className="form-modal" onSubmit={saveReminder}><h3>تذكير جديد</h3><input name="title" required placeholder="عنوان التذكير"/><select name="scope"><option value="me">لي</option><option value="partner">لشريكي</option><option value="both">لكلينا معاً</option></select><select name="mode"><option value="daily">يومي</option><option value="routine">اعتيادي</option><option value="specific">محدد</option></select><input name="time" type="time" required/><input name="date" type="date"/><button className="primary">حفظ</button><button type="button" onClick={()=>setModal('')}>إلغاء</button></form></div>}
+ {modal==='occasion'&&<div className="scrim"><form className="form-modal" onSubmit={saveOccasion}><h3>مناسبة أو ذكرى</h3><input name="title" required placeholder="اسم المناسبة"/><input name="date" type="datetime-local" required/><label><input name="yearly" type="checkbox"/> تكرار سنوي</label><button className="primary">حفظ</button><button type="button" onClick={()=>setModal('')}>إلغاء</button></form></div>}
+ {modal==='note'&&<div className="scrim"><form className="form-modal" onSubmit={saveNote}><h3>إضافة للخزنة</h3><input name="title" placeholder="العنوان"/><textarea name="body" required placeholder="اكتب ذكرى أو سراً…"/><button className="primary">حفظ</button><button type="button" onClick={()=>setModal('')}>إلغاء</button></form></div>}
+ </div>
 }
