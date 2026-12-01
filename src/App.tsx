@@ -1,6 +1,15 @@
 import React,{useEffect,useRef,useState} from 'react';
 type Msg={id:number,from:'me'|'partner',type:'text'|'photo'|'fog'|'audio',body:string,time:string,read?:boolean,star?:boolean};
 const moods=[['💛','مشتاق إليك','#F59E0B'],['🎙️','محتاج أسمع صوتك','#F472B6'],['🌧️','مضغوط / يومي متعب','#38BDF8'],['🌿','هادئ ومطمئن','#10B981'],['✨','أفكر فيك الآن','#FBBF24'],['🌙','أحتاج مساحة هدوء','#64748B']];
+function evaluateExpression(source:string){
+ let i=0;
+ const ws=()=>{while(source[i]===' ')i++};
+ const expr=():number=>{let v=term();while(true){ws();const op=source[i];if(op!=='+'&&op!=='-')break;i++;const n=term();v=op==='+'?v+n:v-n}return v};
+ const term=():number=>{let v=factor();while(true){ws();const op=source[i];if(op==='%'){i++;v/=100;continue}if(op!=='*'&&op!=='/')break;i++;const n=factor();if(op==='/'&&n===0)throw Error('division by zero');v=op==='*'?v*n:v/n}return v};
+ const factor=():number=>{ws();let sign=1;if(source[i]==='+'||source[i]==='-'){if(source[i]==='-')sign=-1;i++}ws();if(source[i]==='('){i++;const v=expr();ws();if(source[i]!==')')throw Error('missing )');i++;return sign*v}const m=/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)/.exec(source.slice(i));if(!m)throw Error('invalid number');i+=m[0].length;return sign*Number(m[0])};
+ const value=expr();ws();if(i!==source.length||!Number.isFinite(value))throw Error('invalid expression');return value;
+}
+
 export default function App(){
  const [screen,setScreen]=useState(()=>localStorage.getItem('haven-camouflage')==='true'?'calc':'welcome'),[name,setName]=useState(''),[code,setCode]=useState(''),[pin,setPin]=useState(()=>localStorage.getItem('haven-pin')||''),[digits,setDigits]=useState(''),[camouflage,setCamouflage]=useState(false),[calc,setCalc]=useState('0'),[mood,setMood]=useState(3),[moodOpen,setMoodOpen]=useState(false),[drawer,setDrawer]=useState(false),[tab,setTab]=useState('reminders'),[draft,setDraft]=useState(''),[modal,setModal]=useState(''),[reminders,setReminders]=useState<any[]>([]),[occasions,setOccasions]=useState<any[]>([]),[vault,setVault]=useState<any[]>([]),[messages,setMessages]=useState<Msg[]>([]),[recording,setRecording]=useState(false),[fog,setFog]=useState(false);
  const scroller=useRef<HTMLDivElement>(null),draw=useRef<HTMLCanvasElement>(null),video=useRef<HTMLVideoElement>(null),media=useRef<MediaStream|null>(null);
@@ -12,7 +21,7 @@ export default function App(){
  const openChat=()=>{setCamouflage(false);localStorage.setItem('haven-camouflage','false');setScreen('chat')};
  const pinEnter=()=>{if(digits.length!==4)return;if(!pin){setPin(digits);localStorage.setItem('haven-pin',digits);setDigits('');openChat()}else if(digits===pin){setDigits('');openChat()}else{setDigits('');hide()}};
  const send=(type:'text'|'photo'|'fog'|'audio',body:string)=>{setMessages(a=>[...a,{id:Date.now(),from:'me',type,body,time:new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'}),read:false}]);setDraft('')};
- const calcPress=(k:string)=>{if(k==='AC'){setCalc('0');return}if(k==='⌫'){setCalc(x=>x.slice(0,-1)||'0');return}if(k==='='){if(pin&&calc===pin)openChat();else{try{const s=calc.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9+*/().% -]+$/.test(s))throw Error();const p=s.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');const n=Function('return ('+p+')')();setCalc(Number.isFinite(n)?String(Number(n.toFixed(8))):'خطأ')}catch{setCalc('خطأ')}}return}setCalc(x=>x==='0'?k:x+k)};
+ const calcPress=(k:string)=>{if(k==='AC'){setCalc('0');return}if(k==='⌫'){setCalc(x=>x.slice(0,-1)||'0');return}if(k==='='){if(pin&&calc===pin)openChat();else{try{const s=calc.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9+*/().% -]+$/.test(s))throw Error();const n=evaluateExpression(s);setCalc(Number.isFinite(n)?String(Number(n.toFixed(8))):'خطأ')}catch{setCalc('خطأ')}}return}setCalc(x=>x==='0'?k:x+k)};
  const startCamera=()=>setModal('camera');
  const closeCamera=()=>{media.current?.getTracks().forEach(t=>t.stop());media.current=null;setModal('')};
  const snap=()=>{if(!video.current)return;const c=document.createElement('canvas');c.width=video.current.videoWidth;c.height=video.current.videoHeight;c.getContext('2d')?.drawImage(video.current,0,0);send('photo',c.toDataURL('image/webp',.75));closeCamera()};
