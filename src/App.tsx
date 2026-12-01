@@ -7,7 +7,7 @@ const STORE='haven-preview-v3';
 const load=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch{return {}}};
 const clock=()=>new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
 function HavenApp(){
- const old={};
+ const old:any={};
  const [screen,setScreen]=useState<any>(()=>localStorage.getItem('haven-camouflage')==='true'?'calc':'chat');
  const [name,setName]=useState(old.name||''),[pin,setPin]=useState(old.pin||''),[digits,setDigits]=useState(''),[code,setCode]=useState(''),[calc,setCalc]=useState('0'),[messages,setMessages]=useState<Msg[]>(old.messages||[]),[capsules,setCapsules]=useState<Capsule[]>(old.capsules||[]);
  const [drawer,setDrawer]=useState(false),[tab,setTab]=useState('counters'),[anniversary,setAnniversary]=useState(old.anniversary||''),[meeting,setMeeting]=useState(old.meeting||''),[draft,setDraft]=useState(''),[modal,setModal]=useState(''),[label,setLabel]=useState(''),[body,setBody]=useState(''),[unlockAt,setUnlockAt]=useState(''),[cameraFacing,setCameraFacing]=useState('environment'),[fogColor,setFogColor]=useState('#F8E7C8'),[online,setOnline]=useState(navigator.onLine),[installPrompt,setInstallPrompt]=useState<any>(null),[installed,setInstalled]=useState(false),[recording,setRecording]=useState(false),[seconds,setSeconds]=useState(0);

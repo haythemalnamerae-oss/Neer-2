@@ -25,4 +25,4 @@ export function havenSubscribe(pairId:string,onChange:()=>void){const s=read();i
 export function havenGetCurrentSession(){return read()}
 export const havenPhoneSend=(phone:string)=>auth('otp',{phone,channel:'sms',create_user:true});
 export async function havenPhoneVerify(phone:string,token:string){const d=await auth('verify',{phone,token,type:'sms'});const s={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Math.floor(Date.now()/1000)+(d.expires_in||3600),user:d.user};save(s);return s}
-export const havenCheckOwner=()=>rpc<boolean>('haven_is_owner',{});
+export async function havenCheckOwner(){const rows=await rest<{user_id:string}[]>('haven_owner_access?select=user_id&limit=1');return rows.length===1;}
