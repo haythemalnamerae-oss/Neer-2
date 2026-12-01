@@ -1,18 +1,18 @@
 import React,{useEffect,useRef,useState} from 'react';
-import EmotionPresence from './components/haven/EmotionPresence';
+import EmotionPresence from './components/haven/EmotionPresence';\nimport HavenAccessGate from './components/auth/HavenAccessGate';
 type Msg={id:number,from:'me'|'partner',type:'text'|'audio'|'photo'|'fog',body:string,time:string,starred?:boolean};
 type Capsule={id:number,label:string,body:string,unlockAt:string,opened:boolean};
 const moods=[['💛','مشتاق إليك','#F59E0B'],['🎙️','محتاج أسمع صوتك','#F472B6'],['🌧️','يومي متعب','#38BDF8'],['🌿','هادئ ومطمئن','#10B981'],['✨','أفكر فيك الآن','#FBBF24'],['🌙','أحتاج مساحة هدوء','#64748B']];
 const STORE='haven-preview-v3';
 const load=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'{}')}catch{return {}}};
 const clock=()=>new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'});
-export default function App(){
- const old=load();
- const [screen,setScreen]=useState<any>(()=>localStorage.getItem('haven-camouflage')==='true'?'calc':old.pin?'pin':'welcome');
+function HavenApp(){
+ const old={};
+ const [screen,setScreen]=useState<any>(()=>localStorage.getItem('haven-camouflage')==='true'?'calc':'chat');
  const [name,setName]=useState(old.name||''),[pin,setPin]=useState(old.pin||''),[digits,setDigits]=useState(''),[code,setCode]=useState(''),[calc,setCalc]=useState('0'),[messages,setMessages]=useState<Msg[]>(old.messages||[]),[capsules,setCapsules]=useState<Capsule[]>(old.capsules||[]);
  const [drawer,setDrawer]=useState(false),[tab,setTab]=useState('counters'),[anniversary,setAnniversary]=useState(old.anniversary||''),[meeting,setMeeting]=useState(old.meeting||''),[draft,setDraft]=useState(''),[modal,setModal]=useState(''),[label,setLabel]=useState(''),[body,setBody]=useState(''),[unlockAt,setUnlockAt]=useState(''),[cameraFacing,setCameraFacing]=useState('environment'),[fogColor,setFogColor]=useState('#F8E7C8'),[online,setOnline]=useState(navigator.onLine),[installPrompt,setInstallPrompt]=useState<any>(null),[installed,setInstalled]=useState(false),[recording,setRecording]=useState(false),[seconds,setSeconds]=useState(0);
  const video=useRef<HTMLVideoElement>(null),media=useRef<MediaStream|null>(null),canvas=useRef<HTMLCanvasElement>(null),recorder=useRef<MediaRecorder|null>(null),chunks=useRef<Blob[]>([]),recTimer=useRef<number|undefined>(undefined),longTimer=useRef<number|undefined>(undefined);
- useEffect(()=>{localStorage.setItem(STORE,JSON.stringify({name,pin,messages,capsules,anniversary,meeting}))},[name,pin,messages,capsules,anniversary,meeting]);
+ // Conversation content is no longer persisted in localStorage; private server storage will be the source of truth.
  useEffect(()=>{const f=(e:Event)=>{e.preventDefault();setInstallPrompt(e)},g=()=>setInstalled(true);window.addEventListener('beforeinstallprompt',f);window.addEventListener('appinstalled',g);return()=>{window.removeEventListener('beforeinstallprompt',f);window.removeEventListener('appinstalled',g)}},[]);
  useEffect(()=>{const a=()=>setOnline(true),b=()=>setOnline(false);window.addEventListener('online',a);window.addEventListener('offline',b);return()=>{window.removeEventListener('online',a);window.removeEventListener('offline',b)}},[]);
  useEffect(()=>{if(modal!=='camera'||!video.current)return;let live=true;(async()=>{try{media.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:cameraFacing}});if(live&&video.current){video.current.srcObject=media.current;await video.current.play()}}catch{setModal('camera-error')}})();return()=>{live=false;media.current?.getTracks().forEach(t=>t.stop());media.current=null}},[modal,cameraFacing]);
@@ -50,4 +50,4 @@ export default function App(){
  {modal==='fog'&&<div className="overlay fog"><div className="fog-toolbar"><button onClick={()=>canvas.current?.getContext('2d')?.clearRect(0,0,900,1200)}>مسح</button><select value={fogColor} onChange={e=>setFogColor(e.target.value)}><option value="#F8E7C8">أبيض دافئ</option><option value="#F59E0B">كهرماني</option><option value="#F472B6">وردي ناعم</option></select><button className="primary" onClick={()=>{if(canvas.current)send('fog',canvas.current.toDataURL('image/png'));setModal('')}}>إرسال الحبر</button><button onClick={()=>setModal('')}>✕</button></div><canvas ref={canvas} width={900} height={1200} className="drawing" onPointerDown={e=>{const c=e.currentTarget,r=c.getBoundingClientRect(),ctx=c.getContext('2d')!;c.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height)}} onPointerMove={e=>{if(e.buttons){const c=e.currentTarget,r=c.getBoundingClientRect(),ctx=c.getContext('2d')!;ctx.lineTo((e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height);ctx.strokeStyle=fogColor;ctx.lineWidth=7;ctx.lineCap='round';ctx.shadowColor=fogColor;ctx.shadowBlur=12;ctx.stroke()}}}/></div>}
  {modal==='capsule'&&<div className="scrim"><section className="form-modal"><h3>رسالة «افتحها عندما...»</h3><input value={label} onChange={e=>setLabel(e.target.value)} placeholder="افتحها عندما تشعر بالتعب..."/><textarea value={body} onChange={e=>setBody(e.target.value)} placeholder="اكتب رسالتك هنا"/><label>تاريخ الفتح الاختياري</label><input type="datetime-local" value={unlockAt} onChange={e=>setUnlockAt(e.target.value)}/><button className="primary" onClick={saveCapsule}>حفظ الرسالة</button><button onClick={()=>setModal('')}>إلغاء</button></section></div>}
  </div>;
-}
+}\nexport default function App(){return <HavenAccessGate><HavenApp /></HavenAccessGate>}\n
