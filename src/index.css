@@ -46,3 +46,33 @@ input,textarea{font-size:16px}
 .drawing{height:calc(100% - 90px);width:100%;background:rgba(255,255,255,.035);touch-action:none;backdrop-filter:blur(16px)}
 .form-modal textarea{min-height:110px;resize:vertical}
 @media(max-width:380px){.drawer nav button{font-size:11px}.composer{gap:5px;padding-inline:7px}.composer button{width:39px;height:40px}.header{padding-inline:10px}}
+
+
+/* Emotional presence — preserves the existing Haven palette */
+.emotion-presence{margin:10px 12px 2px;padding:13px 14px;border:1px solid #343b49;border-radius:18px;background:linear-gradient(135deg,#1b1e27 0%,#20202a 100%);box-shadow:0 8px 24px #00000018}
+.emotion-presence__top,.emotion-presence__partner,.emotion-presence__self{display:flex;align-items:center;gap:11px}
+.emotion-presence__top{justify-content:space-between;padding-bottom:11px;border-bottom:1px solid #34313c}
+.emotion-presence__partner{min-width:0;flex:1}
+.emotion-presence__self{padding-top:11px}
+.emotion-presence__copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.emotion-presence__copy small{font-size:10px;color:#a5aab4}
+.emotion-presence__copy strong{font-size:13px;font-weight:600;color:#f4f0f5}
+.emotion-presence__copy span{font-size:10px;color:#969ba7;line-height:1.5}
+.emotion-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--emotion-color,#737b8b);box-shadow:0 0 0 3px color-mix(in srgb,var(--emotion-color,#737b8b) 17%,transparent),0 0 16px color-mix(in srgb,var(--emotion-color,#737b8b) 30%,transparent);background:#20242d;color:#f8eaf1;font-size:21px}
+.emotion-avatar--waiting{--emotion-color:#667085;color:#9ca3af;border-style:dashed}
+.emotion-avatar--miss,.emotion-avatar--close{--emotion-color:#F472B6}
+.emotion-avatar--thinking{--emotion-color:#A78BFA}
+.emotion-avatar--happy{--emotion-color:#F59E0B}
+.emotion-avatar--tired{--emotion-color:#38BDF8}
+.emotion-avatar--calm{--emotion-color:#10B981}
+.emotion-nudge,.emotion-change{border:1px solid #514052;border-radius:12px;background:#2a2233;color:#f4dce9;padding:9px 11px;font-size:11px;white-space:nowrap}
+.emotion-nudge span{color:#F59E0B;margin-inline-end:3px}
+.emotion-change{margin-inline-start:auto;background:#252a34;border-color:#414957;color:#e6e3eb}
+.emotion-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-top:12px}
+.emotion-picker button{display:flex;align-items:center;gap:8px;min-height:39px;padding:8px 10px;border:1px solid #383e4b;border-radius:11px;background:#171b22;color:#e8e5ec;text-align:start;font-size:11px}
+.emotion-picker button span{font-size:16px}
+.emotion-picker button.is-selected{border-color:#F472B6;background:#302432}
+.emotion-picker .emotion-clear{grid-column:1/-1;justify-content:center;color:#aeb4c0}
+.emotion-feedback{margin:9px 0 0;padding:8px 10px;border-radius:10px;background:#252a34;color:#f4dce9;font-size:11px;line-height:1.6}
+.emotion-note{margin:9px 0 0;color:#818895;font-size:9px;line-height:1.5}
+@media(max-width:360px){.emotion-presence{margin-inline:8px;padding:11px}.emotion-presence__copy span{max-width:155px}.emotion-nudge{padding:8px}.emotion-picker{grid-template-columns:1fr}}
