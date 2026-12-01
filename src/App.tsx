@@ -6,7 +6,7 @@ function evaluateExpression(source:string){
  const ws=()=>{while(source[i]===' ')i++};
  const expr=():number=>{let v=term();while(true){ws();const op=source[i];if(op!=='+'&&op!=='-')break;i++;const n=term();v=op==='+'?v+n:v-n}return v};
  const term=():number=>{let v=factor();while(true){ws();const op=source[i];if(op==='%'){i++;v/=100;continue}if(op!=='*'&&op!=='/')break;i++;const n=factor();if(op==='/'&&n===0)throw Error('division by zero');v=op==='*'?v*n:v/n}return v};
- const factor=():number=>{ws();let sign=1;if(source[i]==='+'||source[i]==='-'){if(source[i]==='-')sign=-1;i++}ws();if(source[i]==='('){i++;const v=expr();ws();if(source[i]!==')')throw Error('missing )');i++;return sign*v}const m=/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)/.exec(source.slice(i));if(!m)throw Error('invalid number');i+=m[0].length;return sign*Number(m[0])};
+ const factor=():number=>{ws();let sign=1;if(source[i]==='+'||source[i]==='-'){if(source[i]==='-')sign=-1;i++}ws();if(source[i]==='('){i++;const v=expr();ws();if(source[i]!==')')throw Error('missing )');i++;return sign*v}const m=/^(?:\d+(?:\.\d*)?|\.\d+)/.exec(source.slice(i));if(!m)throw Error('invalid number');i+=m[0].length;return sign*Number(m[0])};
  const value=expr();ws();if(i!==source.length||!Number.isFinite(value))throw Error('invalid expression');return value;
 }
 
