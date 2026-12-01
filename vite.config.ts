@@ -10,15 +10,13 @@ export default defineConfig(() => ({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+      includeAssets: ['icon.svg'],
       manifest: {
-        id: '/', name: 'نظام إدارة المهام والعهد والمصروفات', short_name: 'OpsPlatform',
-        description: 'نظام إدارة العمليات والمهام الميدانية', theme_color: '#EAF0EC', background_color: '#EAF0EC',
+        id: '/', name: 'بَيْنَنَا — Haven', short_name: 'بَيْنَنَا',
+        description: 'مساحة خاصة لشخصين للتواصل والذكريات والتذكيرات.', theme_color: '#0F1115', background_color: '#0F1115',
         display: 'standalone', orientation: 'portrait', start_url: '/', scope: '/',
         icons: [
-          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
       workbox: {
