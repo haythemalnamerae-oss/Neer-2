@@ -1,80 +1,29 @@
-import { useEffect, useState } from 'react';
-
-type Mood = { id: string; emoji: string; label: string };
-const choices: Mood[] = [
-  { id: 'miss', emoji: '💗', label: 'أشتاق إليك' },
-  { id: 'thinking', emoji: '✨', label: 'أفكر بك الآن' },
-  { id: 'close', emoji: '🫶', label: 'أحتاج قربك' },
-  { id: 'happy', emoji: '☀️', label: 'سعيد اليوم' },
-  { id: 'tired', emoji: '🌧️', label: 'يومي متعب' },
-  { id: 'calm', emoji: '🌿', label: 'هادئ ومطمئن' },
-];
-const STORAGE_KEY = 'haven-emotion-status-v1';
-
-export default function EmotionPresence() {
-  const [mood, setMood] = useState<Mood | null>(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); }
-    catch { return null; }
-  });
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [feedback, setFeedback] = useState('');
-
-  useEffect(() => {
-    if (mood) localStorage.setItem(STORAGE_KEY, JSON.stringify(mood));
-    else localStorage.removeItem(STORAGE_KEY);
-  }, [mood]);
-
-  const nudge = () => {
-    setFeedback('✨ جهّزت نكزتك. سيصل التنبيه لشريكك بعد تفعيل الاتصال بين الحسابين.');
-    window.setTimeout(() => setFeedback(''), 4200);
-  };
-
-  return (
-    <section className="emotion-presence" aria-label="مساحة المشاعر">
-      <div className="emotion-presence__top">
-        <div className="emotion-presence__partner">
-          <div className="emotion-avatar emotion-avatar--waiting" aria-hidden="true"><span>♡</span></div>
-          <div className="emotion-presence__copy">
-            <small>حالة شريكك</small>
-            <strong>بانتظار مشاركته</strong>
-            <span>ستظهر مشاعره هنا عندما يختار مشاركتها</span>
-          </div>
-        </div>
-        <button type="button" className="emotion-nudge" onClick={nudge} aria-label="إرسال نكزة عاطفية">
-          <span aria-hidden="true">✦</span> نكزه
-        </button>
-      </div>
-
-      <div className="emotion-presence__self">
-        <div className={`emotion-avatar emotion-avatar--self ${mood ? `emotion-avatar--${mood.id}` : ''}`} aria-hidden="true">
-          <span>{mood?.emoji || '♡'}</span>
-        </div>
-        <div className="emotion-presence__copy">
-          <small>حالتك الآن</small>
-          <strong>{mood ? mood.label : 'لم تشارك شعورك بعد'}</strong>
-        </div>
-        <button type="button" className="emotion-change" onClick={() => setPickerOpen(v => !v)}>
-          {pickerOpen ? 'إغلاق' : mood ? 'تغيير' : 'شارك شعورك'}
-        </button>
-      </div>
-
-      {pickerOpen && (
-        <div className="emotion-picker" aria-label="اختر شعورك">
-          {choices.map(choice => (
-            <button
-              type="button"
-              key={choice.id}
-              className={mood?.id === choice.id ? 'is-selected' : ''}
-              onClick={() => { setMood(choice); setPickerOpen(false); setFeedback('تم تحديث حالتك على هذا الجهاز.'); window.setTimeout(() => setFeedback(''), 2600); }}
-            >
-              <span aria-hidden="true">{choice.emoji}</span>{choice.label}
-            </button>
-          ))}
-          {mood && <button type="button" className="emotion-clear" onClick={() => { setMood(null); setPickerOpen(false); }}>إخفاء حالتي</button>}
-        </div>
-      )}
-      {feedback && <p className="emotion-feedback" role="status">{feedback}</p>}
-      <p className="emotion-note">الحالة اختيارية وتعبّر عمّا تختار مشاركته، وليست تشخيصاً لمزاجك.</p>
-    </section>
-  );
+import {useCallback,useEffect,useMemo,useState} from 'react';
+import {havenAcceptInvite,havenClearMood,havenCreateInvite,havenLoadState,havenMarkRead,havenSendEvent,havenSetMood,havenSignIn,havenSignOut,havenSubscribe,isHavenBackendConfigured,type HavenEvent,type HavenMood,type HavenPair} from '../../lib/haven/supabase';
+const choices=[{id:'miss',emoji:'💗',label:'أشتاق إليك',color:'#F472B6'},{id:'thinking',emoji:'✨',label:'أفكر بك الآن',color:'#A78BFA'},{id:'close',emoji:'🫶',label:'أحتاج قربك',color:'#E8799A'},{id:'happy',emoji:'☀️',label:'سعيد اليوم',color:'#F59E0B'},{id:'tired',emoji:'🌧️',label:'يومي متعب',color:'#38BDF8'},{id:'calm',emoji:'🌿',label:'هادئ ومطمئن',color:'#10B981'},{id:'need_attention',emoji:'🤍',label:'أحتاج اهتمامك',color:'#E5A6C9'},{id:'need_space',emoji:'🌙',label:'أحتاج بعض الهدوء',color:'#718096'},{id:'love',emoji:'❤️',label:'أحبك',color:'#EF647E'}];
+const labelFor=(id:string|null|undefined)=>choices.find(x=>x.id===id);const errorText=(e:unknown)=>e instanceof Error?e.message:'حدث خطأ غير متوقع';
+export default function EmotionPresence(){
+ const[email,setEmail]=useState(''),[password,setPassword]=useState(''),[signedIn,setSignedIn]=useState(false),[userId,setUserId]=useState(''),[pair,setPair]=useState<HavenPair|null>(null),[moods,setMoods]=useState<HavenMood[]>([]),[events,setEvents]=useState<HavenEvent[]>([]),[invite,setInvite]=useState(''),[inviteCode,setInviteCode]=useState(''),[pickerOpen,setPickerOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const refresh=useCallback(async()=>{try{const d=await havenLoadState();setSignedIn(true);setUserId(d.session.user.id);setPair(d.pair);setMoods(d.moods);setEvents(d.events)}catch(e){setError(errorText(e))}},[]);
+ useEffect(()=>{if(isHavenBackendConfigured())refresh()},[refresh]);useEffect(()=>pair?havenSubscribe(pair.id,refresh):undefined,[pair,refresh]);useEffect(()=>{if(!pair)return;const t=window.setInterval(refresh,12000);return()=>clearInterval(t)},[pair,refresh]);
+ const ownMood=useMemo(()=>moods.find(m=>m.user_id===userId)||null,[moods,userId]),partnerMood=useMemo(()=>moods.find(m=>m.user_id!==userId)||null,[moods,userId]),ownChoice=labelFor(ownMood?.emotion_key),partnerChoice=labelFor(partnerMood?.emotion_key);
+ const act=async(fn:()=>Promise<unknown>,success:string)=>{setBusy(true);setError('');try{await fn();await refresh();setNotice(success);window.setTimeout(()=>setNotice(''),3500)}catch(e){setError(errorText(e))}finally{setBusy(false)}};
+ const login=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{const s=await havenSignIn(email.trim(),password);setSignedIn(true);setUserId(s.user.id);setPassword('');await refresh()}catch(e){setError(errorText(e))}finally{setBusy(false)}};
+ const createInvite=async()=>{setBusy(true);setError('');try{const code=await havenCreateInvite();setInvite(String(code));setNotice('رمز الدعوة صالح لمدة 48 ساعة ويستخدم مرة واحدة.')}catch(e){setError(errorText(e))}finally{setBusy(false)}};
+ const acceptInvite=()=>act(async()=>{await havenAcceptInvite(inviteCode)},'تم ربط الحسابين بنجاح'),sendNudge=()=>act(async()=>{if(!pair)throw Error('اربط حساب شريكك أولاً');await havenSendEvent(pair.id,'nudge')},'تم إرسال النكزة'),chooseMood=(id:string)=>act(async()=>{if(!pair)throw Error('اربط حساب شريكك أولاً');await havenSetMood(pair.id,id);setPickerOpen(false)},'تمت مشاركة شعورك مع شريكك'),hideMood=()=>act(async()=>{if(!pair)throw Error('لا توجد علاقة مرتبطة');await havenClearMood(pair.id)},'أخفيت حالتك عن شريكك');
+ const signOut=()=>{havenSignOut();setSignedIn(false);setPair(null);setMoods([]);setEvents([]);setUserId('')};const unread=events.filter(e=>e.recipient_id===userId&&!e.read_at),recent=events.slice(0,3);
+ const avatar=(choice:ReturnType<typeof labelFor>,waiting=false)=><div className={'emotion-avatar '+(choice?'emotion-avatar--'+choice.id:waiting?'emotion-avatar--waiting':'')} style={choice?{'--emotion-color':choice.color} as React.CSSProperties:undefined}><span>{choice?.emoji||'♡'}</span></div>;
+ return <section className="emotion-presence" aria-label="مساحة المشاعر">
+ {!isHavenBackendConfigured()?<div className="emotion-setup"><strong>يلزم إعداد اتصال Supabase</strong><p>أضف VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY إلى إعدادات Vercel ثم أعد النشر.</p></div>:
+ !signedIn?<form className="emotion-auth" onSubmit={login}><div className="emotion-auth__title"><b>مساحتكما العاطفية</b><span>سجّل الدخول بحساب Haven لمزامنة مشاعركما بأمان</span></div><input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="البريد الإلكتروني" required/><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="كلمة المرور" required/><button type="submit" className="emotion-change" disabled={busy}>{busy?'جارٍ الاتصال…':'تسجيل الدخول'}</button></form>:
+ !pair?<div className="emotion-pair"><div className="emotion-auth__title"><b>اربط حسابك بالشخص الذي تحبه</b><span>لا توجد علاقة مرتبطة بهذا الحساب بعد</span></div><button type="button" className="emotion-change" disabled={busy} onClick={createInvite}>إنشاء رمز دعوة خاص</button>{invite&&<div className="emotion-invite"><strong>{invite}</strong><button type="button" onClick={()=>navigator.clipboard?.writeText(invite)}>نسخ الرمز</button><small>صالح 48 ساعة · استخدام واحد</small></div>}<div className="emotion-pair__separator">أو أدخل رمز دعوة شريكك</div><input value={inviteCode} onChange={e=>setInviteCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,10))} placeholder="رمز الدعوة من 10 خانات" dir="ltr" maxLength={10}/><button type="button" className="emotion-change" disabled={busy||inviteCode.length!==10} onClick={acceptInvite}>قبول الدعوة وربط الحسابين</button><button type="button" className="emotion-logout" onClick={signOut}>تسجيل الخروج</button></div>:
+ <>
+ <div className="emotion-presence__top"><div className="emotion-presence__partner">{avatar(partnerChoice,!partnerMood)}<div className="emotion-presence__copy"><small>حالة شريكك</small><strong>{partnerMood?partnerChoice?.label:'بانتظار مشاركة شعوره'}</strong><span>{partnerMood?'آخر تحديث: '+new Date(partnerMood.updated_at).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'}):'ستظهر حالته عندما يختار مشاركتها'}</span></div></div><button type="button" className="emotion-nudge" disabled={busy} onClick={sendNudge}><span>✦</span> نكزه</button></div>
+ <div className="emotion-presence__self">{avatar(ownChoice)}<div className="emotion-presence__copy"><small>حالتك الآن</small><strong>{ownChoice?.label||'لم تشارك شعورك بعد'}</strong></div><button type="button" className="emotion-change" onClick={()=>setPickerOpen(v=>!v)}>{pickerOpen?'إغلاق':ownMood?'تغيير':'شارك شعورك'}</button></div>
+ {pickerOpen&&<div className="emotion-picker">{choices.map(c=><button type="button" key={c.id} className={ownMood?.emotion_key===c.id?'is-selected':''} onClick={()=>chooseMood(c.id)}><span>{c.emoji}</span>{c.label}</button>)}{ownMood&&<button type="button" className="emotion-clear" onClick={hideMood}>إخفاء حالتي</button>}</div>}
+ {unread.length>0&&<div className="emotion-inbox"><b>وصلتك لمسة من شريكك</b>{unread.map(e=><button type="button" key={e.id} onClick={()=>act(()=>havenMarkRead(e.id),'تمت قراءة الإشعار')}>{e.event_type==='nudge'?'✦ أرسل لك نكزة':'♡ تفاعل معك'} · {new Date(e.created_at).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}<span>تم</span></button>)}</div>}
+ {recent.length>0&&<div className="emotion-recent"><small>آخر اللحظات بينكما</small>{recent.map(e=><span key={e.id}>{e.event_type==='nudge'?'✦ نكزة':labelFor(e.emotion_key)?.emoji||'♡'} {e.sender_id===userId?'أرسلت تفاعلاً':'وصلك تفاعل'}</span>)}</div>}
+ <button type="button" className="emotion-logout" onClick={signOut}>تسجيل الخروج</button></>}
+ {notice&&<p className="emotion-feedback" role="status">{notice}</p>}{error&&<p className="emotion-error" role="alert">{error}</p>}
+ <p className="emotion-note">المشاعر اختيارية ويشاركها صاحبها بنفسه؛ لا يستنتج التطبيق الحالة النفسية أو الأفكار دون إذن.</p></section>;
 }
