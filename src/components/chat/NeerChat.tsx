@@ -37,6 +37,10 @@ export default function NeerChat() {
 
         let ready = html.replace(marker,'const CFG='+JSON.stringify({url,key})+';');
         ready = ready.replace(
+          " await sb.rpc('ensure_profile',{p_name:U.email?U.email.split('@')[0]:''});P=new Set((await sb.rpc('my_permissions')).data||[]);",
+          " const profileCheck=await sb.rpc('ensure_profile',{p_name:U.email?U.email.split('@')[0]:''});if(profileCheck.error){$('#auth').hidden=false;$('#app').hidden=true;return toast('تعذر الوصول إلى مخطط chat. تحقق من Exposed schemas: '+profileCheck.error.message)}const permissionCheck=await sb.rpc('my_permissions');if(permissionCheck.error){$('#auth').hidden=false;$('#app').hidden=true;return toast('تعذر قراءة صلاحيات المحادثة: '+permissionCheck.error.message)}P=new Set(permissionCheck.data||[]);"
+        );
+        ready = ready.replace(
           "$('#att').onclick=()=>can('chat.attachments')||true?$('#file').click():0;",
           "$('#att').onclick=()=>{if(!can('chat.attachments'))return toast('لا تملك صلاحية إرفاق الملفات');$('#file').click()};"
         );
@@ -74,7 +78,7 @@ export default function NeerChat() {
     title="Neer Chat"
     srcDoc={srcDoc}
     sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads allow-popups"
-    allow="microphone; clipboard-read; clipboard-write; notifications"
+    allow="microphone; clipboard-read; clipboard-write; notifications; web-share"
     referrerPolicy="strict-origin-when-cross-origin"
     style={{display:'block',width:'100%',height:'100dvh',border:0,background:'#0F1115'}}
   />;
