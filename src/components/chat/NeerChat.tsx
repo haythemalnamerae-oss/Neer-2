@@ -8,9 +8,7 @@ const PARTS = [
   '/neer-chat-part5.b64',
 ];
 
-type Props = { onReady?: () => void };
-
-export default function NeerChat({onReady}:Props) {
+export default function NeerChat() {
   const [srcDoc,setSrcDoc] = useState('');
   const [error,setError] = useState('');
 
@@ -31,7 +29,8 @@ export default function NeerChat({onReady}:Props) {
         const binary = atob(encoded);
         const bytes = Uint8Array.from(binary,c=>c.charCodeAt(0));
         if(typeof DecompressionStream === 'undefined') throw new Error('هذا المتصفح لا يدعم فك حزمة واجهة المحادثة. حدّث Chrome ثم أعد المحاولة.');
-        const compressed = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const buffer = bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer;
+        const compressed = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
         const html = await new Response(compressed).text();
         const marker = "const CFG={url:'YOUR_SUPABASE_URL',key:'YOUR_SUPABASE_ANON_KEY'};";
         if(!html.includes(marker)) throw new Error('ملفات واجهة المحادثة غير متطابقة أو تالفة.');
