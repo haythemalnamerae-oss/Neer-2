@@ -1,64 +1,26 @@
-import React,{useEffect,useState} from 'react';
+import React,{useMemo} from 'react';
+import chatHtml from './neer-chat.html?raw';
 
-const PARTS = [
-  '/neer-chat-part1.b64',
-  '/neer-chat-part2.b64',
-  '/neer-chat-part3.b64',
-  '/neer-chat-part4.b64',
-  '/neer-chat-part5.b64',
-];
+const URL_PLACEHOLDER = 'content="%VITE_SUPABASE_URL%"';
+const KEY_PLACEHOLDER = 'content="%VITE_SUPABASE_ANON_KEY%"';
+
+const escapeAttr = (value:string)=>value
+  .replace(/&/g,'&amp;')
+  .replace(/"/g,'&quot;')
+  .replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;');
 
 export default function NeerChat() {
-  const [srcDoc,setSrcDoc] = useState('');
-  const [error,setError] = useState('');
 
-  useEffect(()=>{
-    let active = true;
-    const load = async()=>{
-      try {
-        const url = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/,'');
-        const key = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-        if(!url || !key) throw new Error('إعدادات Supabase غير مكتملة. أضف VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY إلى إعدادات المشروع.');
-
-        const chunks = await Promise.all(PARTS.map(async path=>{
-          const response = await fetch(path,{cache:'no-cache'});
-          if(!response.ok) throw new Error('تعذر تحميل ملفات واجهة المحادثة ('+path+').');
-          return (await response.text()).replace(/\s+/g,'');
-        }));
-        const encoded = chunks.join('');
-        const binary = atob(encoded);
-        const bytes = Uint8Array.from(binary,c=>c.charCodeAt(0));
-        if(typeof DecompressionStream === 'undefined') throw new Error('هذا المتصفح لا يدعم فك حزمة واجهة المحادثة. حدّث Chrome ثم أعد المحاولة.');
-        const buffer = bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer;
-        const compressed = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
-        const html = await new Response(compressed).text();
-        const marker = "const CFG={url:'YOUR_SUPABASE_URL',key:'YOUR_SUPABASE_ANON_KEY'};";
-        if(!html.includes(marker)) throw new Error('ملفات واجهة المحادثة غير متطابقة أو تالفة.');
-
-        let ready = html.replace(marker,'const CFG='+JSON.stringify({url,key})+';');
-        ready = ready.replace(
-          " await sb.rpc('ensure_profile',{p_name:U.email?U.email.split('@')[0]:''});P=new Set((await sb.rpc('my_permissions')).data||[]);",
-          " const profileCheck=await sb.rpc('ensure_profile',{p_name:U.email?U.email.split('@')[0]:''});if(profileCheck.error){$('#auth').hidden=false;$('#app').hidden=true;return toast('تعذر الوصول إلى مخطط chat. تحقق من Exposed schemas: '+profileCheck.error.message)}const permissionCheck=await sb.rpc('my_permissions');if(permissionCheck.error){$('#auth').hidden=false;$('#app').hidden=true;return toast('تعذر قراءة صلاحيات المحادثة: '+permissionCheck.error.message)}P=new Set(permissionCheck.data||[]);"
-        );
-        ready = ready.replace(
-          "$('#att').onclick=()=>can('chat.attachments')||true?$('#file').click():0;",
-          "$('#att').onclick=()=>{if(!can('chat.attachments'))return toast('لا تملك صلاحية إرفاق الملفات');$('#file').click()};"
-        );
-        ready = ready.replace(
-          "if(Notification.permission==='default')",
-          "if('Notification' in window&&Notification.permission==='default')"
-        );
-        ready = ready.replace(
-          "if(Notification.permission==='granted'&&document.hidden)new Notification",
-          "if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification"
-        );
-        if(active) setSrcDoc(ready);
-      } catch(e) {
-        if(active) setError(e instanceof Error?e.message:'تعذر تشغيل واجهة المحادثة.');
-      }
+  const {srcDoc,error} = useMemo(()=>{
+    const url = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/,'');
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+    if(!url || !key) return {srcDoc:'',error:'إعدادات Supabase غير مكتملة. أضف VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY إلى إعدادات المشروع.'};
+    if(!chatHtml.includes(URL_PLACEHOLDER) || !chatHtml.includes(KEY_PLACEHOLDER)) return {srcDoc:'',error:'ملف واجهة المحادثة لا يحتوي على وسوم إعداد Supabase.'};
+    return {
+      srcDoc: chatHtml.replace(URL_PLACEHOLDER,'content="'+escapeAttr(url)+'"').replace(KEY_PLACEHOLDER,'content="'+escapeAttr(key)+'"'),
+      error: '',
     };
-    load();
-    return ()=>{active=false};
   },[]);
 
   if(error) return <main dir="rtl" style={{height:'100dvh',display:'grid',placeItems:'center',padding:24,background:'#0F1115',color:'#ECE7DF',fontFamily:'IBM Plex Sans Arabic,sans-serif',textAlign:'center'}}>
