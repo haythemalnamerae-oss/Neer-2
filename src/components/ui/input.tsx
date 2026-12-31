@@ -10,35 +10,40 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, prefixIcon, id, ...props }, ref) => {
-    const inputId = id || (label ? `input-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
+    const generatedId = React.useId();
+    const inputId = id || (label ? `input-${generatedId}` : undefined);
+    const errorId = inputId ? `${inputId}-error` : undefined;
+    const hintId = inputId ? `${inputId}-hint` : undefined;
 
     return (
       <div className="w-full space-y-1.5 text-right">
-        {label && (
-          <label htmlFor={inputId} className="block text-xs sm:text-sm font-bold text-[#1A2F22]">
+        {label && inputId && (
+          <label htmlFor={inputId} className="block text-xs font-semibold text-[#294638] sm:text-sm">
             {label}
           </label>
         )}
         <div className="relative flex items-center">
           {prefixIcon && (
-            <div className="absolute right-3.5 text-[#4D6D5B] pointer-events-none flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5">
+            <span aria-hidden="true" className="pointer-events-none absolute right-3.5 inline-flex items-center justify-center text-[#567361] [&>svg]:h-4.5 [&>svg]:w-4.5">
               {prefixIcon}
-            </div>
+            </span>
           )}
           <input
             id={inputId}
             ref={ref}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : hint ? hintId : undefined}
             className={cn(
-              'w-full neu-inset text-xs sm:text-sm text-[#14291D] placeholder:text-[#678272] rounded-2xl px-4 py-3 min-h-[46px] transition-all duration-200 border-none outline-none font-medium',
+              'min-h-11 w-full rounded-xl border border-[#DCE5DE] bg-white px-3.5 py-2.5 text-sm font-medium text-[#20382A] outline-none transition placeholder:text-[#91A095] focus:border-[#73927D] focus:ring-4 focus:ring-[#73927D]/10',
               prefixIcon ? 'pr-11' : '',
-              error ? 'ring-2 ring-[#A8493F]/50 text-[#8F342B]' : 'focus:ring-2 focus:ring-[#376248]/30',
+              error && 'border-[#C66B64] focus:border-[#C66B64] focus:ring-[#C66B64]/10',
               className
             )}
             {...props}
           />
         </div>
-        {hint && !error && <p className="text-xs text-[#527060] font-medium">{hint}</p>}
-        {error && <p className="text-xs text-[#9E392E] font-bold">{error}</p>}
+        {hint && !error && <p id={hintId} className="text-xs leading-5 text-[#65796B]">{hint}</p>}
+        {error && <p id={errorId} role="alert" className="text-xs font-semibold leading-5 text-[#A3423A]">{error}</p>}
       </div>
     );
   }

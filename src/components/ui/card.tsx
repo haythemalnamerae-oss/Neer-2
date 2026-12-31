@@ -7,48 +7,44 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   inset?: boolean;
 }
 
-export const Card: React.FC<CardProps> = ({ children, className, hover = false, large = false, inset = false, ...props }) => {
-  return (
-    <div
-      className={cn(
-        'rounded-3xl transition-all duration-200 overflow-hidden',
-        inset ? 'neu-inset' : large ? 'neu-raised-lg' : 'neu-raised',
-        hover && 'hover:shadow-[-10px_-10px_20px_#FFFFFF,10px_10px_20px_#BDC8C1]',
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-};
-
-export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
-  <div className={cn('p-5 sm:p-6 flex items-center justify-between', className)} {...props}>
+export const Card: React.FC<CardProps> = ({
+  children,
+  className,
+  hover = false,
+  large = false,
+  inset = false,
+  ...props
+}) => (
+  <div
+    className={cn(
+      'overflow-hidden rounded-2xl border border-[#E4EAE5] bg-white text-[#1F3027] shadow-[0_8px_28px_rgba(30,55,40,0.06)] transition-all duration-200',
+      large && 'rounded-3xl',
+      inset && 'bg-[#F7F9F7] shadow-none',
+      hover && 'hover:-translate-y-0.5 hover:border-[#C9D8CD] hover:shadow-[0_14px_34px_rgba(30,55,40,0.10)]',
+      className
+    )}
+    {...props}
+  >
     {children}
   </div>
+);
+
+export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
+  <div className={cn('flex items-center justify-between gap-3 p-4 sm:p-5', className)} {...props}>{children}</div>
 );
 
 export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({ children, className, ...props }) => (
-  <h3 className={cn('text-base sm:text-lg font-extrabold text-[#1F2E25] tracking-tight', className)} {...props}>
-    {children}
-  </h3>
+  <h3 className={cn('text-base font-bold tracking-tight text-[#20382A] sm:text-lg', className)} {...props}>{children}</h3>
 );
 
 export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = ({ children, className, ...props }) => (
-  <p className={cn('text-xs sm:text-sm text-[#5B6D62] mt-0.5', className)} {...props}>
-    {children}
-  </p>
+  <p className={cn('mt-1 text-xs leading-6 text-[#64766A] sm:text-sm', className)} {...props}>{children}</p>
 );
 
 export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
-  <div className={cn('p-5 sm:p-6 pt-0', className)} {...props}>
-    {children}
-  </div>
+  <div className={cn('px-4 pb-4 sm:px-5 sm:pb-5', className)} {...props}>{children}</div>
 );
 
 export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ children, className, ...props }) => (
-  <div className={cn('p-4 sm:p-5 flex items-center justify-between', className)} {...props}>
-    {children}
-  </div>
+  <div className={cn('flex items-center justify-between gap-3 border-t border-[#EDF1ED] px-4 py-3 sm:px-5', className)} {...props}>{children}</div>
 );

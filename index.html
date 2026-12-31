@@ -1,1 +1,36 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neer Chat</title><body style="background:#0f1115;color:#ece7df;font-family:system-ui;padding:24px">جارٍ تحميل Neer Chat…<script>(async()=>{const cfg={url:"%VITE_SUPABASE_URL%",key:"%VITE_SUPABASE_ANON_KEY%"};let b64="";for(let i=1;i<=5;i++){const r=await fetch("/neer-chat-part"+i+".b64");if(!r.ok)throw Error("تعذر تحميل جزء الواجهة "+i);b64+=(await r.text()).trim()}const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const html=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();document.open();document.write(html.replaceAll('content="%VITE_SUPABASE_URL%"','content="'+cfg.url+'"').replaceAll('content="%VITE_SUPABASE_ANON_KEY%"','content="'+cfg.key+'"'));document.close()})().catch(e=>{document.body.textContent="تعذر تحميل Neer Chat: "+e.message})</script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10131b">
+  <title>بَيْنَنَا — Neer Chat</title>
+</head>
+<body style="margin:0;background:#10131b;color:#f4f0f5;font-family:system-ui;padding:24px">
+  جارٍ تحميل Neer Chat…
+  <script>
+    (async()=>{
+      const cfg={url:"%VITE_SUPABASE_URL%",key:"%VITE_SUPABASE_ANON_KEY%"};
+      let b64="";
+      for(let i=1;i<=5;i++){
+        const r=await fetch("/neer-chat-part"+i+".b64",{cache:"no-cache"});
+        if(!r.ok)throw Error("تعذر تحميل جزء الواجهة "+i);
+        b64+=(await r.text()).trim();
+      }
+      const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+      const html=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+      let themed=html;
+      const themeLink='<link rel="stylesheet" href="/haven-design.css">';
+      if(/<\/head>/i.test(themed))themed=themed.replace(/<\/head>/i,themeLink+"</head>");
+      else themed=themed.replace(/<body/i,themeLink+"<body");
+      document.open();
+      document.write(themed
+        .replaceAll('content="%VITE_SUPABASE_URL%"','content="'+cfg.url+'"')
+        .replaceAll('content="%VITE_SUPABASE_ANON_KEY%"','content="'+cfg.key+'"'));
+      document.close();
+    })().catch(e=>{
+      document.body.innerHTML='<main style="min-height:80vh;display:grid;place-items:center;text-align:center;font-family:system-ui"><section><h2>تعذر تحميل الواجهة</h2><p style="color:#a6a9b4">'+String(e.message||e)+'</p><button onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:12px;background:#c58a9f;color:#17121a;font-weight:700">إعادة المحاولة</button></section></main>';
+    });
+  </script>
+</body>
+</html>
